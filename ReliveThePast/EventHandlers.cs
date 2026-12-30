@@ -1,54 +1,54 @@
-﻿using Exiled.API.Enums;
-using Exiled.API.Features;
-using Exiled.Events.EventArgs.Player;
+﻿using LabApi.Events.Arguments.PlayerEvents;
+using LabApi.Events.CustomHandlers;
+using LabApi.Features.Wrappers;
+using LightContainmentZoneDecontamination;
 using MEC;
 using PlayerRoles;
 using Respawning;
+using static ReliveThePast.ReliveThePast;
 
 namespace ReliveThePast;
 
-public class EventHandlers
+public class EventHandlers : CustomEventsHandler
 {
-	private Plugin plugin;
-	public EventHandlers( Plugin plugin ) => this.plugin = plugin;
-	Random randNum = new Random();
 	bool SpawnWithKeycard = false;
 
 	private void RevivePlayer( Player ply )
 	{
-		if ( ply.Role == RoleTypeId.Spectator && RespawnAllowed() )
+		if ( ply == null || ply.Role != RoleTypeId.Spectator || !RespawnAllowed() )
+			return;
+
+		int num = UnityEngine.Random.Range( 0, 2 );
+		switch ( num )
 		{
-			int num = randNum.Next( 0, 2 );
-			switch ( num )
-			{
-				case 0:
-					ply.Role.Set( RoleTypeId.Scientist, reason: SpawnReason.Respawn );
-					break;
-				case 1:
-					ply.Role.Set( RoleTypeId.ClassD, reason: SpawnReason.Respawn );
-					if ( SpawnWithKeycard )
-						ply.AddItem( plugin.Config.KeycardType );
-					break;
-			}
+			case 0:
+				ply.SetRole( RoleTypeId.Scientist, reason: RoleChangeReason.Respawn );
+				break;
+			case 1:
+				ply.SetRole( RoleTypeId.ClassD, reason: RoleChangeReason.Respawn );
+				if ( SpawnWithKeycard )
+					ply.AddItem( Instance.Config.KeycardType );
+				break;
 		}
 	}
 
 	private bool RespawnAllowed()
 	{
-		bool deconSoon = Map.DecontaminationState == DecontaminationState.Countdown || Map.DecontaminationState == DecontaminationState.Lockdown;
-		return !Warhead.IsDetonated && !Map.IsLczDecontaminated && !Warhead.IsInProgress && !deconSoon && WaveManager.Waves.Count > 0;
+		var controller = DecontaminationController.Singleton;
+		bool deconSoon = controller.IsDecontaminating || controller.ClientTimer.RemainingTimeMinutes <= 1;
+		return !Warhead.IsDetonated && !Warhead.IsDetonationInProgress && !deconSoon && WaveManager.Waves.Count > 0;
 	}
 
-	public void OnPlayerDeath( DiedEventArgs ev )
+	public override void OnPlayerDeath( PlayerDeathEventArgs ev )
 	{
-		Player hub = ev.Player;
-		if ( RespawnAllowed() && plugin.Config.RespawnTimer > 0 )
-			Timing.CallDelayed( plugin.Config.RespawnTimer, () => RevivePlayer( hub ) );
+		Player ply = ev.Player;
+		if ( RespawnAllowed() && Instance.Config.RespawnTimer > 0 )
+			Timing.CallDelayed( Instance.Config.RespawnTimer, () => RevivePlayer( ply ) );
 	}
 
-	public void OnRoundStart()
+	public override void OnServerRoundStarted()
 	{
-		if ( plugin.Config.KeycardDelay > 0 )
-			Timing.CallDelayed( plugin.Config.KeycardDelay, () => SpawnWithKeycard = true );
+		if ( Instance.Config.KeycardDelay > 0 )
+			Timing.CallDelayed( Instance.Config.KeycardDelay, () => SpawnWithKeycard = true );
 	}
 }

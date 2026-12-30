@@ -1,16 +1,10 @@
 using System.ComponentModel;
-using Exiled.API.Interfaces;
+using InventorySystem.Items;
 
 namespace ReliveThePast;
 
-public sealed class Config : IConfig
+public class Config
 {
-	[Description( "Indicates whether the plugin is enabled or not" )]
-	public bool IsEnabled { get; set; } = true;
-
-	[Description( "Whether or not debug messages should be shown in the console." )]
-	public bool Debug { get; set; } = false;
-
 	[Description( "Time it takes in seconds for players to respawn after dying. For instant respawn set to 0.05." )]
 	public float RespawnTimer { get; set; } = 120f;
 
